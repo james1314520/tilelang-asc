@@ -1126,6 +1126,14 @@ struct AscendCopyImpl {
         // anchor its layout. Preserve the canonical legacy K-col NZ layout as
         // a free-mode fallback.
         result_map.Set(op.dst, MakeAscendMajorKLayout(op.dst));
+      } else if (dma_path == DMAPath::kUBToL1 && level == InferLevel::kFree &&
+                 !FindLayoutForBuffer(T.layout_map, op.dst).defined()) {
+        // A UB->L1 copy feeds the same L0/GEMM consumers as a GM->L1 copy,
+        // and InsertNd2Nz rewrites it into a transposing NZ post-copy whose
+        // destination must be MajorK. Anchor the same canonical layout here
+        // so the copy's votes agree with the consuming GEMM instead of the
+        // source-side NZ panel order.
+        result_map.Set(op.dst, MakeAscendMajorKLayout(op.dst));
       } else if (dma_path == DMAPath::kL1ToL0A ||
                  dma_path == DMAPath::kL1ToL0B) {
         Optional<Layout> existing_src_layout =
